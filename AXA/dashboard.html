@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AXA Audi - Audit Dashboard</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --surface: #fff;
+      --surface-strong: #111827;
+      --text: #172033;
+      --muted: #5d667a;
+      --line: #d9deea;
+      --pass: #177245;
+      --fail: #b3261e;
+      --na: #677084;
+      --unassessed: #6b4b8a;
+      --critical: #8d1b2c;
+      --high: #b45216;
+      --medium: #7b6411;
+      --accent: #2454a6;
+      --info: #0f6c81;
+      --shadow: 0 10px 30px rgb(15 23 42 / 8%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family:
+        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--surface-strong);
+      color: #fff;
+      padding: 28px 20px;
+    }
+
+    header .inner,
+    main {
+      width: min(1440px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 6px;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    header p {
+      max-width: 780px;
+      margin-bottom: 0;
+      color: #d6dbe8;
+    }
+
+    main {
+      padding: 24px 0 48px;
+    }
+
+    .toolbar,
+    .panel,
+    .stat,
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      min-height: 132px;
+      padding: 18px;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 12px;
+      font-size: 34px;
+      line-height: 1;
+    }
+
+    .stat small {
+      display: block;
+      margin-top: 10px;
+      color: var(--muted);
+    }
+
+    .stat .score {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+    }
+
+    .score-label {
+      font-size: 17px;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .toolbar {
+      position: static;
+      padding: 18px;
+    }
+
+    .toolbar h2 {
+      margin-bottom: 16px;
+      font-size: 18px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 40px;
+      margin-top: 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      padding: 0 10px;
+    }
+
+    input:focus,
+    select:focus,
+    button:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    button {
+      min-height: 40px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      padding: 0 12px;
+    }
+
+    button.secondary {
+      background: #e8edf7;
+      color: #18345f;
+    }
+
+    .panel {
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel h2 {
+      margin-bottom: 4px;
+      font-size: 22px;
+    }
+
+    .panel > p {
+      margin-bottom: 16px;
+      color: var(--muted);
+    }
+
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .phase {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .phase h3 {
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    .bar {
+      display: grid;
+      grid-template-columns: var(--pass-size, 1fr) var(--fail-size, 1fr) var(--na-size, 0fr) var(--unassessed-size, 0fr);
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e9edf5;
+    }
+
+    .bar span:nth-child(1) {
+      background: var(--pass);
+    }
+
+    .bar span:nth-child(2) {
+      background: var(--fail);
+    }
+
+    .bar span:nth-child(3) {
+      background: var(--na);
+    }
+
+    .bar span:nth-child(4),
+    .dot.unassessed {
+      background: var(--unassessed);
+    }
+
+    .legend,
+    .phase-counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 5px;
+      border-radius: 50%;
+      vertical-align: 1px;
+    }
+
+    .dot.pass {
+      background: var(--pass);
+    }
+
+    .dot.fail {
+      background: var(--fail);
+    }
+
+    .dot.na {
+      background: var(--na);
+    }
+
+    .table-wrap {
+      overflow: hidden;
+    }
+
+    .table-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .table-head h2 {
+      margin-bottom: 0;
+      font-size: 22px;
+    }
+
+    .table-head span {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .scroll {
+      overflow: auto;
+      max-height: none;
+    }
+
+    .scroll:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: -3px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #eef2f8;
+      color: #26324a;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    tbody tr:hover {
+      background: #f9fbff;
+    }
+
+    .item {
+      max-width: 420px;
+      font-weight: 700;
+    }
+
+    .comment {
+      max-width: 520px;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+      white-space: nowrap;
+    }
+
+    .pill.pass {
+      background: #dff3e9;
+      color: var(--pass);
+    }
+
+    .pill.fail {
+      background: #ffe5e2;
+      color: var(--fail);
+    }
+
+    .pill.na {
+      background: #ebeef4;
+      color: var(--na);
+    }
+
+    .pill.unassessed {
+      background: #f0e8fa;
+      color: var(--unassessed);
+    }
+
+    .pill.critical {
+      background: #f9dce2;
+      color: var(--critical);
+    }
+
+    .pill.high {
+      background: #ffe7d3;
+      color: var(--high);
+    }
+
+    .pill.medium {
+      background: #fff3bb;
+      color: var(--medium);
+    }
+
+    .pill.low {
+      background: #e5f2f9;
+      color: var(--info);
+    }
+
+    .meta-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px 18px;
+      margin: 0;
+    }
+
+    .meta-list div {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 9px;
+    }
+
+    .meta-list dt {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .meta-list dd {
+      margin: 3px 0 0;
+      overflow-wrap: anywhere;
+      font-weight: 700;
+    }
+
+    .empty {
+      padding: 28px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (min-width: 901px) {
+      .layout {
+        grid-template-columns: 320px minmax(0, 1fr);
+      }
+
+      .toolbar {
+        position: sticky;
+        top: 16px;
+      }
+
+      .scroll {
+        max-height: 72vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <h1>AXA Audi - Audit Dashboard</h1>
+      <p id="subtitle">Loading audit data...</p>
+    </div>
+  </header>
+
+  <main>
+    <noscript>This dashboard requires JavaScript to display the embedded audit results.</noscript>
+    <p id="loadError" role="alert" hidden></p>
+    <section class="panel" aria-labelledby="reportNotes">
+      <h2 id="reportNotes">Report Notes</h2>
+      <p>Generated on 2026-11-27 from the supplied checklists; the original audit date was not provided. No audit was rerun or independently verified.</p>
+      <p>The MCP weighted score excludes N/A and blank answers. Its native dashboard combines 35 N/A and 15 unassessed checks as 50 N/A; this HTML report separates them. Scores are not proof of performance, accessibility, or security compliance.</p>
+      <a href="Audit-caveats.txt">Read the detailed audit caveats</a>
+    </section>
+    <section class="summary" aria-label="Audit summary" id="summary"></section>
+
+    <div class="layout">
+      <aside class="toolbar" aria-label="Dashboard filters">
+        <h2>Filters</h2>
+        <label>
+          Search
+          <input id="search" type="search" placeholder="Checklist, comment, evidence">
+        </label>
+        <label>
+          Audit Type
+          <select id="auditType">
+            <option value="">All audit types</option>
+          </select>
+        </label>
+        <label>
+          Status
+          <select id="status">
+            <option value="">All statuses</option>
+            <option value="Yes">Passed</option>
+            <option value="No">Failed</option>
+            <option value="NA">Not applicable</option>
+            <option value="Unassessed">Unassessed</option>
+          </select>
+        </label>
+        <label>
+          Importance
+          <select id="importance">
+            <option value="">All importance levels</option>
+          </select>
+        </label>
+        <label>
+          Mandatory
+          <select id="mandatory">
+            <option value="">All</option>
+            <option value="Yes">Mandatory only</option>
+            <option value="No">Optional only</option>
+          </select>
+        </label>
+        <div class="button-row">
+          <button id="failedOnly" type="button">Failed Only</button>
+          <button class="secondary" id="reset" type="button">Reset</button>
+        </div>
+        <div class="legend" aria-label="Status legend">
+          <span><i class="dot pass"></i>Pass</span>
+          <span><i class="dot fail"></i>Fail</span>
+          <span><i class="dot na"></i>N/A</span>
+          <span><i class="dot unassessed"></i>Unassessed</span>
+        </div>
+      </aside>
+
+      <section>
+        <div class="panel">
+          <h2>Phase Health</h2>
+          <p>Pass, fail, not-applicable, and unassessed distribution grouped by project phase. Counts include all checks, regardless of table filters.</p>
+          <div class="phase-grid" id="phaseGrid"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Project Metadata</h2>
+          <dl class="meta-list" id="metadata"></dl>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-head">
+            <h2>Checklist Items</h2>
+            <span id="visibleCount" role="status" aria-live="polite"></span>
+          </div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Scrollable checklist results">
+            <table aria-label="Audit checklist items">
+              <thead>
+                <tr>
+                  <th scope="col">Phase</th>
+                  <th scope="col">Audit</th>
+                  <th scope="col">Importance</th>
+                  <th scope="col">Mandatory</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Checklist Item</th>
+                  <th scope="col">Comments</th>
+                  <th scope="col">Evidence</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+            <div class="empty" id="empty" hidden>No audit items match the current filters.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script id="auditData" type="application/json">{"metrics":{"metadata.projectName":"AXA Audi","metadata.repoUrl":"","metadata.appUrl":"","metadata.auditDate":"2026-11-27","metadata.auditorName":"","metadata.auditVersion":"2.0.0","metadata.projectType":"","metadata.projectManager":"","metadata.architectLead":"","metadata.currentPhase":"","summary.browserAudit.total":"47","summary.browserAudit.passed":"32","summary.browserAudit.failed":"2","summary.browserAudit.notApplicable":"13","summary.codeAudit.total":"143","summary.codeAudit.passed":"92","summary.codeAudit.failed":"30","summary.codeAudit.notApplicable":"21","summary.manualAudit.total":"64","summary.manualAudit.passed":"46","summary.manualAudit.failed":"2","summary.manualAudit.notApplicable":"16","summary.overall.total":"254","summary.overall.passed":"170","summary.overall.failed":"34","summary.overall.notApplicable":"50","summary.overall.mandatoryFailed":"28","summary.overall.criticalFailed":"3","summary.overall.highFailed":"17","summary.overall.mediumFailed":"14","scores.discovery":"100","scores.contentQuality":"100","scores.internationalization":"100","scores.design":"100","scores.userExperience":"100","scores.visualDesign":"100","scores.setup":"100","scores.development":"75.6","scores.architectureReview":"100","scores.testing":"75","scores.security":"100","scores.performance":"73.3","scores.accessibility":"66.7","scores.authorValidation":"100","scores.preGoLive":"100","scores.postGoLive":"100","scores.processGovernance":"100","scores.overall":"86.1","risk.discovery":"Low","risk.contentQuality":"Low","risk.internationalization":"Low","risk.design":"Low","risk.userExperience":"Low","risk.visualDesign":"Low","risk.setup":"Low","risk.development":"Medium","risk.architectureReview":"Low","risk.testing":"Medium","risk.security":"Low","risk.performance":"Medium","risk.accessibility":"Medium","risk.authorValidation":"Low","risk.preGoLive":"Low","risk.postGoLive":"Low","risk.processGovernance":"Low","status.ragRating":"Green","status.mandatoryPassRate":"84.4","status.criticalPassRate":"92.7","status.highPassRate":"85.8","status.totalBlockingIssues":"28","status.goLiveReady":"No","trend.totalIssues":"34","trend.criticalIssues":"3","trend.overallCompliance":"86.1","trend.accessibilityCompliance":"66.7","trend.performanceCompliance":"73.3","trend.securityCompliance":"100","trend.developmentCompliance":"75.6","topIssues.count":"10","topIssues.1.auditType":"Code Audit","topIssues.1.phase":"Development","topIssues.1.group":"CSS Architecture \u0026 Tokens","topIssues.1.subGroup":"Design Tokens","topIssues.1.severity":"Critical","topIssues.1.mandatory":"Yes","topIssues.1.description":"CSS variables used for all colors","topIssues.1.evidence":"","topIssues.2.auditType":"Code Audit","topIssues.2.phase":"Development","topIssues.2.group":"CSS Architecture \u0026 Tokens","topIssues.2.subGroup":"Design Tokens","topIssues.2.severity":"Critical","topIssues.2.mandatory":"Yes","topIssues.2.description":"No hardcoded hex/rgb color values","topIssues.2.evidence":"Many places, PlanCard.scss","topIssues.3.auditType":"Code Audit","topIssues.3.phase":"Development","topIssues.3.group":"Code Quality - Hygiene \u0026 Safety","topIssues.3.subGroup":"Static Safety","topIssues.3.severity":"Critical","topIssues.3.mandatory":"Yes","topIssues.3.description":"No unused imports","topIssues.3.evidence":"TieCards.js","topIssues.4.auditType":"Code Audit","topIssues.4.phase":"Development","topIssues.4.group":"HTML Semantics \u0026 Structure","topIssues.4.subGroup":"Semantics","topIssues.4.severity":"High","topIssues.4.mandatory":"Yes","topIssues.4.description":"Single h1 per page where applicable","topIssues.4.evidence":"","topIssues.5.auditType":"Code Audit","topIssues.5.phase":"Development","topIssues.5.group":"HTML Forms \u0026 Inputs","topIssues.5.subGroup":"Forms","topIssues.5.severity":"High","topIssues.5.mandatory":"Yes","topIssues.5.description":"Radio/checkbox groups wrapped in fieldset with legend; forms with 3+ related inputs have grouping","topIssues.5.evidence":"premium-onetime page","topIssues.6.auditType":"Code Audit","topIssues.6.phase":"Development","topIssues.6.group":"HTML Media \u0026 Data","topIssues.6.subGroup":"Images","topIssues.6.severity":"High","topIssues.6.mandatory":"Yes","topIssues.6.description":"Images with role='presentation' or aria-hidden='true' have empty alt; standalone \u003cimg\u003e without adjacent text and without alt flagged; hero/banner images verified to have non-empty alt \u003e10 chars; \u003cimg\u003e","topIssues.6.evidence":"FormModel.js","topIssues.7.auditType":"Code Audit","topIssues.7.phase":"Development","topIssues.7.group":"HTML Media \u0026 Data","topIssues.7.subGroup":"Tables","topIssues.7.severity":"High","topIssues.7.mandatory":"Yes","topIssues.7.description":"Table headers use th","topIssues.7.evidence":"travelTemplateDomestic.js, GHAPromoCodeRegistration.js, planTable.js has thead without th, there are some th within tr","topIssues.8.auditType":"Code Audit","topIssues.8.phase":"Development","topIssues.8.group":"CSS Architecture \u0026 Tokens","topIssues.8.subGroup":"Design Tokens","topIssues.8.severity":"High","topIssues.8.mandatory":"Yes","topIssues.8.description":"CSS variables used for spacing scale","topIssues.8.evidence":"","topIssues.9.auditType":"Code Audit","topIssues.9.phase":"Development","topIssues.9.group":"CSS Architecture \u0026 Tokens","topIssues.9.subGroup":"Design Tokens","topIssues.9.severity":"High","topIssues.9.mandatory":"Yes","topIssues.9.description":"CSS variables used for typography scale","topIssues.9.evidence":"HistoricalPriceChart.js","topIssues.10.auditType":"Code Audit","topIssues.10.phase":"Development","topIssues.10.group":"CSS Architecture \u0026 Tokens","topIssues.10.subGroup":"Design Tokens","topIssues.10.severity":"High","topIssues.10.mandatory":"Yes","topIssues.10.description":"No hardcoded pixel spacing where tokens exist","topIssues.10.evidence":"","components.count":"5","components.1.name":"travelTemplateDomestic.js","components.1.path":"travelTemplateDomestic.js","components.1.failedChecks":"2","components.1.criticalFailures":"0","components.1.healthScore":"0","components.2.name":"HistoricalPriceChart.js","components.2.path":"HistoricalPriceChart.js","components.2.failedChecks":"2","components.2.criticalFailures":"0","components.2.healthScore":"0","components.3.name":"FormModel.js","components.3.path":"FormModel.js","components.3.failedChecks":"1","components.3.criticalFailures":"0","components.3.healthScore":"0","components.4.name":"GHAPromoCodeRegistration.js","components.4.path":"GHAPromoCodeRegistration.js","components.4.failedChecks":"1","components.4.criticalFailures":"0","components.4.healthScore":"0","components.5.name":"planTable.js","components.5.path":"planTable.js","components.5.failedChecks":"1","components.5.criticalFailures":"0","components.5.healthScore":"0","browser.accessibility.skipLinksImplemented":"","browser.accessibility.lighthouseAccessibilityScore":"","browser.accessibility.wcagViolationsCritical":"","browser.accessibility.wcagViolationsTotal":"","browser.security.inlineScriptsWithoutNonce":"1","browser.security.formActionsUseHttps":"1","browser.security.cspHeaderPresent":"1","browser.security.cspHasUnsafeDirectives":"0","browser.security.xContentTypeOptionsPresent":"1","browser.security.xFrameOptionsOrCspFrameAncestors":"1","browser.security.referrerPolicyPresent":"1","browser.security.zeroJsErrorsInConsole":"1","browser.security.noDeprecatedApiWarnings":"1","browser.security.mixedContentDetected":"0","browser.security.tlsCertificateValid":"1","browser.security.sensitiveDataInClientStorage":"0","browser.security.cookieSameSiteSecureFlags":"1","browser.security.websocketUsesWss":"","browser.security.noCspViolationsInConsole":"","browser.performance.lazyLoadingBelowFold":"0","browser.performance.cssDeliveryOptimized":"1","browser.performance.unusedJsRemoved":"1","browser.performance.webfontUsesWoff2":"1","browser.performance.lighthousePerformanceScore":"","browser.performance.lcpMs":"","browser.performance.clsScore":"","browser.performance.inpMs":"","browser.performance.longTasksOnMainThread":"","browser.performance.tbtWithinBudget":"","browser.performance.ttfbMs":"","browser.performance.lighthouseSeoScore":"","browser.performance.lighthouseBestPracticesScore":"","browser.performance.totalPageWeightKb":"","browser.performance.compressionEnabled":"","browser.performance.imageOptimizationIssues":"","browser.performance.resourcesOverHttp2OrHttp3":"1","browser.performance.unusedJsCssPercent":"","browser.performance.fcpMs":"","browser.performance.speedIndexMs":"","browser.performance.duplicateNetworkRequests":"0","browser.development.metaDescriptionPresent":"1","browser.development.metaDescriptionLength":"","browser.development.faviconPresent":"1","browser.development.canonicalUrlPresent":"1","browser.development.hreflangImplemented":"1","browser.development.cssBeforeScriptsInHead":"","browser.development.externalLinksHaveNoopener":"1","browser.development.customErrorPagesExist":"1","browser.development.responsiveAtAllBreakpoints":"1","browser.development.clsInPerformancePanel":"","browser.development.noRenderBlockingResources":"1","browser.development.noConsoleLogInProduction":"1","browser.development.noViolationMessagesInConsole":"","browser.development.noForcedSyncLayoutsInFlameChart":"1","browser.development.noExcessiveRepaintsOnScroll":"1","browser.development.noDetachedDomNodes":"1","browser.development.preloadedResourcesConsumed":"0","browser.development.webFontsLoadWithoutFoit":"1","code.html.semantics.semanticToDivRatioPass":"1","code.html.semantics.headingHierarchyCorrect":"1","code.html.semantics.singleH1PerPage":"0","code.html.structure.domSourceOrderMatchesTabOrder":"","code.html.structure.criticalContentInRawHtml":"","code.html.structure.excessiveDomDepth":"0","code.html.forms.radioCheckboxHaveFieldsetLegend":"0","code.html.forms.allInputsHaveLabels":"","code.html.forms.missingLabelsCount":"","code.html.forms.placeholderUsedAsLabel":"0","code.html.forms.errorMessagesLinkedToInputs":"1","code.html.forms.interactiveElementsHaveAccessibleNames":"1","code.html.forms.inlineStylesCount":"0","code.html.media.decorativeImagesHaveEmptyAlt":"0","code.html.media.altTextQualityPass":"1","code.html.media.missingOrInvalidAltCount":"0","code.html.media.tablesHaveTheadTbody":"1","code.html.media.tableHeadersUseTh":"0","code.html.media.listsUseUlOrOlCorrectly":"1","code.html.media.imgElementsHaveDimensionsForCls":"","code.html.metadata.pageTitlePresent":"1","code.html.metadata.pageTitleQualityPass":"1","code.html.metadata.metaViewportConfigured":"1","code.html.metadata.charsetDeclaredInHead":"1","code.html.metadata.langAttributeValid":"1","code.html.metadata.dirAttributeForRtl":"1","code.html.metadata.duplicateIdsCount":"0","code.html.metadata.invalidHtmlNestingCount":"0","code.html.metadata.htmlValidationErrorCount":"0","code.html.metadata.ariaRolesDontDuplicateSemantics":"1","code.html.metadata.noAriaMisuse":"1","code.html.metadata.ariaUsedOnlyWhenNecessary":"1","code.html.metadata.metaTagsDoNotBlockZoom":"1","code.html.metadata.brokenLinksCount":"0","code.css.tokens.cssVarsUsedForColors":"0","code.css.tokens.cssVarsUsedForSpacing":"0","code.css.tokens.cssVarsUsedForTypography":"0","code.css.tokens.cssVarsUsedForFontFamily":"1","code.css.tokens.hardcodedHexOrRgbCount":"0","code.css.tokens.hardcodedPixelSpacingCount":"0","code.css.maintainability.namingConventionsConsistent":"1","code.css.maintainability.classNamesAvoidColorOrPosition":"1","code.css.maintainability.selectorsColocatedInSameFile":"1","code.css.maintainability.printStylesheetHidesNonEssential":"1","code.css.layout.modernLayoutUsed":"1","code.css.layout.mobileFirstMediaQueries":"","code.css.layout.standardBreakpointsOnly":"1","code.css.layout.responsiveImagesByDefault":"1","code.css.layout.zIndexEscalationIssues":"1","code.css.performance.noExpensiveBoxShadows":"0","code.css.performance.noHeavyCssFilters":"0","code.css.performance.noInfiniteAnimationsOnNonLoaders":"1","code.css.performance.cssCompatibilityIssuesCount":"0","code.css.performance.vendorPrefixIssues":"0","code.css.quality.duplicateCssRulesCount":"0","code.css.quality.unusedCssSelectorsCount":"0","code.css.quality.propertyOrderingConsistent":"0","code.javascript.loading.noBlockingScriptsInHead":"1","code.javascript.loading.asyncOrDeferUsed":"1","code.javascript.loading.thirdPartyScriptsLazyLoaded":"","code.javascript.loading.noUnusedModulesLoaded":"1","code.javascript.loading.noMarketingTagsInHead":"","code.javascript.loading.userFacingStringsUseI18nKeys":"1","code.javascript.loading.noBinariesInRepo":"1","code.javascript.loading.errorMessagesFollowPattern":"","code.javascript.dom.noTightDomCoupling":"","code.javascript.dom.noForcedSyncLayoutsInCode":"1","code.javascript.dom.timerLeaksCount":"0","code.javascript.dom.pollingWithoutObserverCount":"","code.javascript.dom.prefersNativeBrowserApis":"1","code.javascript.dom.modernEs6SyntaxUsed":"1","code.javascript.state.noMemoryLeakRisks":"1","code.javascript.state.eventListenersCleanedUp":"","code.javascript.state.asyncAwaitUsed":"1","code.javascript.state.promisesHandledCorrectly":"1","code.javascript.state.stateMutationThroughSetters":"1","code.javascript.state.noSharedStateMutation":"1","code.javascript.state.noSideEffectsInPureFunctions":"0","code.javascript.state.consistentReturnTypes":"0","code.javascript.state.noStateMutationInLoops":"1","code.javascript.structure.globalVariablesCount":"0","code.javascript.structure.jsScopedToComponent":"0","code.javascript.structure.codingStyleConsistent":"0","code.javascript.structure.deeplyNestedCallbacksCount":"0","code.javascript.structure.callChainDepthWithinLimit":"","code.javascript.structure.inputValidationPresent":"1","code.javascript.structure.noUnreachableCode":"1","code.javascript.structure.noEmptyCatchBlocks":"1","code.javascript.structure.noUnusedNpmPackages":"1","code.javascript.structure.noUnusedComponentProps":"1","code.accessibility.wcag.wcag21AAComplianceMet":"1","code.accessibility.wcag.dynamicContentChangesAnnounced":"","code.accessibility.components.modalDialogAriaCorrect":"1","code.accessibility.components.videoCaptionsPresent":"","code.accessibility.components.audioTranscriptsPresent":"","code.accessibility.components.noFocusTrapMisuse":"1","code.accessibility.css.visibleFocusStylesPresent":"1","code.accessibility.css.hoverRulesHaveFocusEquivalent":"0","code.accessibility.css.visuallyHiddenPatternCorrect":"0","code.security.clientCode.noEvalOrFunctionString":"1","code.security.clientCode.noDocumentWrite":"1","code.security.clientCode.externalScriptsHaveSri":"1","code.security.clientCode.noUnsanitizedInnerHtml":"1","code.security.secrets.noHardcodedApiKeys":"1","code.security.secrets.noCredentialsInUrls":"1","code.security.secrets.noSensitiveDataInComments":"1","code.security.secrets.noInsecureStorageForSecrets":"1","code.security.secrets.noPiiInStorageWithoutConsent":"1","code.security.dependencies.noKnownVulnerableDependencies":"1","code.security.input.noSensitiveDataInClientVisibleAttributes":"1","code.quality.hygiene.lintErrorsCount":"0","code.quality.hygiene.unusedVariablesCount":"","code.quality.hygiene.unusedFunctionsCount":"0","code.quality.hygiene.unusedImportsCount":"0","code.quality.hygiene.deadCodePathsCount":"0","code.quality.hygiene.deadCodeFilesCount":"0","code.quality.hygiene.commentedOutCodeCount":"0","code.quality.hygiene.implicitGlobalsCount":"0","code.quality.hygiene.fileStructureConsistent":"0","code.quality.hygiene.duplicateConstantsCount":"0","code.quality.readability.variableNamingViolationsCount":"0","code.quality.readability.functionNamingViolationsCount":"0","code.quality.readability.namingConventionsConsistent":"1","code.quality.readability.complexConditionsCount":"0","code.quality.readability.missingGuardClausesCount":"0","code.quality.readability.oversizedFilesOrFunctionsCount":"0","code.quality.readability.singleResponsibilityViolationsCount":"0","code.quality.readability.readmePresent":"1","code.quality.reliability.inconsistentErrorHandlingCount":"0","code.quality.reliability.poorErrorLoggingCount":"0","code.quality.reliability.ungracefulErrorsCount":"0","code.quality.reliability.magicNumbersCount":"0","code.quality.reliability.uncentralizedConstantsCount":"","code.quality.reliability.hardcodedBehaviorCount":"","code.quality.reliability.duplicatedUtilitiesCount":"0","code.quality.reliability.duplicateCodePercent":"","code.quality.architecture.hardcodedEnvValuesCount":"0","code.quality.architecture.circularDependenciesCount":"0","code.quality.architecture.staleTodoFixmeCount":"0","code.governance.vcs.gitRepositoryInitialized":"","code.governance.vcs.gitignorePresent":"1","code.governance.vcs.lockfileCommitted":"1","code.governance.quality.preCommitHooksConfigured":"","code.governance.config.nodeVersionSpecified":"","code.governance.genai.noMockDataInProduction":"","manual.discovery.businessObjectivesAndKpisDefined":"1","manual.discovery.targetAudienceAndPersonasDefined":"1","manual.discovery.cdnProviderAndRepoIdentified":"1","manual.discovery.edsAuthoringAndContentRequirementsDefined":"1","manual.discovery.edsBlockRequirementsAndStructureDefined":"1","manual.discovery.integrationAndMarTechRequirementsDefined":"1","manual.discovery.nonFunctionalRequirementsDefined":"1","manual.discovery.seoRoutingAndLocalizationDefined":"1","manual.design.hldDocumented":"1","manual.design.blockAndFragmentDesignComplete":"","manual.design.performanceByDesignGoalsDefined":"1","manual.design.responsiveAndAccessibilityStrategyDefined":"1","manual.design.seoAndErrorStrategyDesigned":"1","manual.setup.cdnConfigured":"1","manual.setup.repoAndContentSourceConfigured":"","manual.setup.aemSidekickInstalledAndConfigured":"","manual.setup.ciCdPipelineConfigured":"1","manual.setup.devStagingProdEnvironmentsSetUp":"1","manual.setup.prProcessAndBranchingStrategyDefined":"1","manual.setup.i18nAndTranslationSetup":"1","manual.visualDesign.uiMatchesDesignMockupsAtAllViewports":"1","manual.visualDesign.brandingAndInteractiveStatesConsistent":"1","manual.userExperience.coreUserFlowsIntuitive":"1","manual.userExperience.loadingEmptyErrorStatesPresent":"1","manual.userExperience.formValidationUxVerified":"1","manual.contentQuality.copySpellingGrammarLegalTextVerified":"1","manual.contentQuality.cookieConsentMeetsGdprCcpa":"1","manual.testing.contentPreviewAndPublishWorkflowValidated":"1","manual.testing.functionalAndE2ETestingComplete":"1","manual.testing.unitTestsAutomatedInCiCd":"0","manual.testing.rumSetUpAndConfigured":"","manual.testing.crossBrowserAndDeviceTestingComplete":"1","manual.security.apiEndpointsSecured":"1","manual.security.rbacImplemented":"1","manual.security.dataEncryptionAndGdprCompliant":"1","manual.security.secretsManagementAndPenTestingDone":"1","manual.authorValidation.authorTrainingAndSidekickVerified":"","manual.authorValidation.authorWorkflowValidatedInDocsSheets":"","manual.authorValidation.blockUsabilityReviewComplete":"1","manual.authorValidation.documentToWebRenderingValidated":"","manual.performance.cdnCachingStrategyValidated":"1","manual.performance.rumMonitoringAndAlertsConfigured":"","manual.performance.aboveTheFoldLoadsWithin2500ms":"","manual.accessibility.screenReaderTestingComplete":"1","manual.accessibility.keyboardOnlyNavigationTested":"1","manual.accessibility.axeWaveToolsRunAndRemediated":"0","manual.i18n.rtlLayoutVerified":"1","manual.i18n.textExpansionDoesNotBreakLayout":"1","manual.i18n.localeFormattingCorrect":"1","manual.architectureReview.designTokensMatchFigma":"1","manual.architectureReview.webfontStrategyReviewed":"","manual.preGoLive.cdnCachingAndDnsFinalized":"1","manual.preGoLive.deploymentAndRollbackPlanCreated":"1","manual.preGoLive.previewAndLiveDomainValidated":"1","manual.preGoLive.finalE2eSmokeLoadTestingComplete":"1","manual.preGoLive.seoLaunchReadinessVerified":"1","manual.postGoLive.centralizedLoggingAndAlertsConfigured":"1","manual.postGoLive.cwvRumCdnMonitoringSetup":"","manual.postGoLive.authorSupportAndHelpdeskEstablished":"","manual.postGoLive.incidentResponseAndSlasDefined":"","manual.postGoLive.seoIndexingAndAnalyticsMonitored":"","manual.postGoLive.continuousImprovementPlanInPlace":"","manual.governance.projectManagementToolActivelyUsed":"1","manual.governance.codeReviewProcessWithSlaDefined":"1","manual.governance.qaEnvironmentMirrorsProduction":"1","manual.governance.genAiGovernancePolicyDocumented":""},"rows":[{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility - WCAG Core","Sub-Group":"WCAG Core","Audit Type":"Browser Audit","Checklist Item":"Skip links implemented","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility - WCAG Core","Sub-Group":"WCAG Core","Audit Type":"Browser Audit","Checklist Item":"Lighthouse accessibility score \u003e= 90 in Browser Audit Lighthouse panel; zero critical (wcag2a/wcag2aa) accessibility violations reported; all flagged items reviewed and addressed or documented","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Client-Side Code","Sub-Group":"Scripts","Audit Type":"Browser Audit","Checklist Item":"No inline scripts without nonce/hash (CSP compliant)","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Forms \u0026 Input","Sub-Group":"Input","Audit Type":"Browser Audit","Checklist Item":"Form actions use HTTPS only","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Image \u0026 Asset Optimization Checks","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Assets","Audit Type":"Browser Audit","Checklist Item":"Lazy loading for below-the-fold images","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"Implemented as per AEM SPA","Evidence":""},{"Phase":"Performance","Category":"Image \u0026 Asset Optimization Checks","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Assets","Audit Type":"Browser Audit","Checklist Item":"CSS delivery optimized","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Image \u0026 Asset Optimization Checks","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Assets","Audit Type":"Browser Audit","Checklist Item":"Unused JS removed","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Technical SEO Implementation (meta/schema/sitemap)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Browser Audit","Checklist Item":"Meta description tag present on all pages; content between 50-160 characters; not a default placeholder value (e.g. 'description' / 'website' / 'page')","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Technical SEO Implementation (meta/schema/sitemap)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Browser Audit","Checklist Item":"Favicon (\u003clink rel=\"icon\"\u003e) present in \u003chead\u003e; Apple touch icon present where applicable","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Technical SEO Implementation (meta/schema/sitemap)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Browser Audit","Checklist Item":"Canonical URL (\u003clink rel=\"canonical\"\u003e) present on all indexable pages; href is absolute URL; no duplicate canonical tags per page","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Technical SEO Implementation (meta/schema/sitemap)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Browser Audit","Checklist Item":"Alternate language annotations (hreflang) present for multilingual sites; each hreflang is valid BCP 47 tag; x-default fallback present","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Browser Audit","Checklist Item":"CSS \u003clink\u003e and \u003cstyle\u003e tags appear before \u003cscript\u003e tags in \u003chead\u003e section; no JavaScript-only \u003cscript\u003e inserted before stylesheet \u003clink\u003e","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Semantics \u0026 Structure","Sub-Group":"Structure","Audit Type":"Browser Audit","Checklist Item":"External links with target=\"_blank\" include rel=\"noopener noreferrer\" to prevent tab nabbing and referrer leakage","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Error Handling \u0026 Observability Hooks","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Validation","Audit Type":"Browser Audit","Checklist Item":"Custom error pages for 404 and 5xx HTTP responses exist in source; error pages include site branding and navigation back to homepage","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Image \u0026 Asset Optimization Checks","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Assets","Audit Type":"Browser Audit","Checklist Item":"Webfont files use WOFF2 as primary format with WOFF fallback; @font-face declarations include format() hints matching served file types","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Lighthouse / PSI Validation","Group":"Performance - Core Web Vitals","Sub-Group":"Web Vitals","Audit Type":"Browser Audit","Checklist Item":"Lighthouse performance score \u003e= 90 on desktop and \u003e= 90 on mobile; run via Browser Audit Lighthouse panel (Audits tab) with device and throttling set appropriately","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Core Web Vitals (CWV) Metrics","Group":"Performance - Core Web Vitals","Sub-Group":"Web Vitals","Audit Type":"Browser Audit","Checklist Item":"LCP (Largest Contentful Paint) \u003c 2.5s; CLS (Cumulative Layout Shift) \u003c 0.1; INP (Interaction to Next Paint) \u003c 200ms; verify via Browser Audit Performance panel recording or Lighthouse Core Web Vitals section","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Core Web Vitals (CWV) Metrics","Group":"Performance - Core Web Vitals","Sub-Group":"Web Vitals","Audit Type":"Browser Audit","Checklist Item":"No JavaScript long tasks (\u003e 50ms) blocking the main thread during page load; Total Blocking Time (TBT) within budget; verify via Browser Audit Performance panel Main thread flame chart and Lighthouse TBT metric","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Core Web Vitals (CWV) Metrics","Group":"Performance - Core Web Vitals","Sub-Group":"Web Vitals","Audit Type":"Browser Audit","Checklist Item":"Time to First Byte (TTFB) \u003c 800ms measured in Browser Audit Network panel Timing tab; no excessive DNS lookup or TCP/TLS connection time in waterfall","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Lighthouse / PSI Validation","Group":"Performance - Core Web Vitals","Sub-Group":"Web Vitals","Audit Type":"Browser Audit","Checklist Item":"Lighthouse SEO score \u003e= 90 and Best Practices score \u003e= 90 in Browser Audit Lighthouse panel; no critical findings blocking either category","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Image \u0026 Asset Optimization Checks","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Assets","Audit Type":"Browser Audit","Checklist Item":"Total page weight within performance budget (\u003c 1MB transferred for initial load); verify via Browser Audit Network panel Summary row showing transferred size, resource count, and finish time","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Image \u0026 Asset Optimization Checks","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Assets","Audit Type":"Browser Audit","Checklist Item":"Text resources (HTML/CSS/JS) served with gzip or Brotli compression; verify via Content-Encoding response header in Browser Audit Network panel Headers tab for each critical resource","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"Not required but parked for future","Evidence":""},{"Phase":"Performance","Category":"Image \u0026 Asset Optimization Checks","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Assets","Audit Type":"Browser Audit","Checklist Item":"All images within size budget; no uncompressed PNG served where WebP/AVIF is available; image display dimensions match intrinsic dimensions (no oversized images scaled via CSS); verify in Browser Audit Network panel and Lighthouse image audit","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"In Progress by client","Evidence":""},{"Phase":"Performance","Category":"Caching / CDN Validation","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Network","Audit Type":"Browser Audit","Checklist Item":"Resources served over HTTP/2 or HTTP/3 protocol; verify via Protocol column in Browser Audit Network panel (right-click column headers to enable Protocol column)","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Lighthouse / PSI Validation","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Coverage","Audit Type":"Browser Audit","Checklist Item":"JavaScript and CSS coverage on critical pages shows \u003c 50% unused bytes on initial load; verify via Browser Audit Coverage panel (Ctrl+Shift+P \u003e Show Coverage); flag unused bytes for lazy loading or removal","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - HTTP Headers","Sub-Group":"Headers","Audit Type":"Browser Audit","Checklist Item":"Content-Security-Policy (CSP) response header present with restrictive policy; no 'unsafe-inline' or 'unsafe-eval' directives without nonce/hash; verify in Browser Audit Network panel Response Headers for the main document request","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - HTTP Headers","Sub-Group":"Headers","Audit Type":"Browser Audit","Checklist Item":"X-Content-Type-Options: nosniff present on all responses; X-Frame-Options or CSP frame-ancestors set to prevent clickjacking; Referrer-Policy header configured to restrict referrer leakage; verify all security headers in Browser Audit Network panel","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Client-Side Code","Sub-Group":"Console","Audit Type":"Browser Audit","Checklist Item":"Zero JavaScript errors or unhandled promise rejections in Browser Audit Console panel on page load and during core user interactions; no CORS policy errors; console filter set to Errors level during production audit","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Client-Side Code","Sub-Group":"Console","Audit Type":"Browser Audit","Checklist Item":"No deprecated browser API usage warnings or browser compatibility warnings visible in Browser Audit Console panel on production URL; Verbose level checked for hidden debug output","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Network","Sub-Group":"Mixed Content","Audit Type":"Browser Audit","Checklist Item":"No mixed content warnings in Browser Audit Security panel; all sub-resources (scripts/styles/images/fonts/iframes) loaded over HTTPS; Security panel reports 'This page is secure (valid HTTPS)'","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Network","Sub-Group":"Certificate","Audit Type":"Browser Audit","Checklist Item":"TLS certificate valid and not expired; certificate chain complete and trusted by browser; verify in Browser Audit Security panel Certificate section; no certificate warnings on page load","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Secrets Management","Group":"Security - Data \u0026 Secrets","Sub-Group":"Storage","Audit Type":"Browser Audit","Checklist Item":"No sensitive data (auth tokens; PII; credentials; session secrets) visible in Browser Audit Application panel under Local Storage; Session Storage; IndexedDB; or Cookies; HttpOnly and Secure flags set on authentication cookies","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Secrets Management","Group":"Security - Data \u0026 Secrets","Sub-Group":"Storage","Audit Type":"Browser Audit","Checklist Item":"Cookies used for session management have SameSite attribute set to Strict or Lax; Secure flag enforced on all auth cookies; no unencrypted sensitive values in cookie payloads; verify in Browser Audit Application \u003e Storage \u003e Cookies","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"Layout \u0026 Responsiveness","Sub-Group":"Responsive","Audit Type":"Browser Audit","Checklist Item":"Page layout tested at standard breakpoints using Browser Audit Device Toolbar responsive mode: 320px; 375px; 768px; 1024px; 1440px; no horizontal scrollbar at any mobile width; no content overflow or clipping detected","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"Layout \u0026 Responsiveness","Sub-Group":"Stability","Audit Type":"Browser Audit","Checklist Item":"CLS (Cumulative Layout Shift) \u003c 0.1 verified in Browser Audit Performance panel recording; no unexpected layout shifts after fonts load or lazy-loaded images render; individual shift scores inspected in Experience section of timeline","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"No CLS issue for now","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Browser Audit","Checklist Item":"No render-blocking resources identified in Browser Audit Lighthouse report or Performance panel waterfall; third-party scripts do not appear in critical rendering path; async/defer attributes confirmed in Network timeline","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Browser Audit","Checklist Item":"No console.log or developer debug output active on production build; Browser Audit Console panel shows zero developer messages at Verbose/Info level when auditing production URL","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Browser Audit","Checklist Item":"No 'Violation' messages (handler took Xms; forced reflow while executing) in Browser Audit Console panel during user interactions; violations indicate long-running event handlers or layout thrashing caused by interleaved DOM reads and writes","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Browser Audit","Checklist Item":"No forced synchronous layouts (layout thrashing) visible in Browser Audit Performance panel flame chart; purple 'Recalculate Style' or 'Layout' blocks triggered inside JS call stacks flagged; scrolling and animation frames remain within 16ms budget","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Browser Audit","Checklist Item":"No excessive repaints on scroll or CSS transitions; verify via Browser Audit Rendering panel \u003e Paint flashing checkbox; green flash areas should be minimal and not cover full-page regions on scroll","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Browser Audit","Checklist Item":"No detached DOM nodes accumulating after component mount/unmount cycles or SPA route changes; verify via Browser Audit Memory panel \u003e Take heap snapshot \u003e filter by 'Detached'; zero detached HTMLElement nodes expected after GC","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Browser Audit","Checklist Item":"Preloaded resources (\u003clink rel='preload'\u003e) are consumed within the page load; no 'The resource was preloaded using link preload but not used within a few seconds' warnings in Browser Audit Console; unused preloads waste bandwidth and block the load event","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"Layout \u0026 Responsiveness","Sub-Group":"Stability","Audit Type":"Browser Audit","Checklist Item":"Web fonts load without FOIT (Flash of Invisible Text); Performance panel film strip shows text visible during font load phase; font-display swap or optional strategy confirmed by absence of blank text frames in Network waterfall timing","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Core Web Vitals (CWV) Metrics","Group":"Performance - Core Web Vitals","Sub-Group":"Web Vitals","Audit Type":"Browser Audit","Checklist Item":"FCP (First Contentful Paint) \u003c 1.8s and Speed Index \u003c 3.4s on mobile throttled network; verify via Browser Audit Lighthouse panel or Performance panel timing markers; FCP marker visible in Network waterfall as vertical line","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Performance","Category":"Image \u0026 Asset Optimization Checks","Group":"Performance - Asset \u0026 Delivery","Sub-Group":"Assets","Audit Type":"Browser Audit","Checklist Item":"No duplicate network requests for the same resource during page load; verify via Browser Audit Network panel sorted by Name column; duplicate URL entries indicate missing request deduplication or redundant script imports","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Network","Sub-Group":"WebSocket","Audit Type":"Browser Audit","Checklist Item":"WebSocket connections (if used) use encrypted wss:// protocol only; no unencrypted ws:// connections visible in Browser Audit Network panel WS filter; sensitive data must not transit over unencrypted WebSocket channels","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Network","Sub-Group":"Origins","Audit Type":"Browser Audit","Checklist Item":"No resources loaded from origins not listed in Content-Security-Policy; CSP violations visible in Browser Audit Console as 'Refused to load' messages; each violation indicates a policy misconfiguration or an unauthorized resource","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Semantics \u0026 Structure","Sub-Group":"Semantics","Audit Type":"Code Audit","Checklist Item":"Semantic-to-div ratio above threshold; pages with \u003e70% generic containers (div/span) flagged","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"AEM Sites project","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Semantics \u0026 Structure","Sub-Group":"Semantics","Audit Type":"Code Audit","Checklist Item":"Correct heading hierarchy maintained","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"p or span used in headings","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Semantics \u0026 Structure","Sub-Group":"Semantics","Audit Type":"Code Audit","Checklist Item":"Single h1 per page where applicable","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"Many h1 s in health-care-access","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Semantics \u0026 Structure","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"DOM source order matches visual tab order; no positive tabindex values; CSS order/flex-direction does not contradict DOM sequence","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"tabindex 0","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Semantics \u0026 Structure","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Page content hierarchy intact: headings and body text present in raw HTML source; critical content not injected solely via JavaScript; no content exclusively hidden via inline style or JS-only class toggling","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Semantics \u0026 Structure","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Avoid excessive DOM depth","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":"In some pages too much depth aem sites project"},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Forms \u0026 Inputs","Sub-Group":"Forms","Audit Type":"Code Audit","Checklist Item":"Radio/checkbox groups wrapped in fieldset with legend; forms with 3+ related inputs have grouping","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"No fieldset","Evidence":"premium-onetime page"},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Forms \u0026 Inputs","Sub-Group":"Forms","Audit Type":"Code Audit","Checklist Item":"All inputs have associated labels","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"No label tags","Evidence":"in some pages"},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Forms \u0026 Inputs","Sub-Group":"Forms","Audit Type":"Code Audit","Checklist Item":"Placeholder not used as label","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Forms \u0026 Inputs","Sub-Group":"Forms","Audit Type":"Code Audit","Checklist Item":"Error messages programmatically associated with inputs via aria-describedby or aria-errormessage; error containers use role='alert' or aria-live='assertive'; error text is non-empty and \u003e10 characters","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"HTML Forms \u0026 Inputs","Sub-Group":"Forms","Audit Type":"Code Audit","Checklist Item":"Avoid inline styles","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"No","Comments":"inline table styles, in other js files also","Evidence":"travelTemplateDomestic.js, HistoricalPriceChart.js"},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Forms \u0026 Inputs","Sub-Group":"Forms","Audit Type":"Code Audit","Checklist Item":"Accessible names for interactive elements","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Media \u0026 Data","Sub-Group":"Images","Audit Type":"Code Audit","Checklist Item":"Images with role='presentation' or aria-hidden='true' have empty alt; standalone \u003cimg\u003e without adjacent text and without alt flagged; hero/banner images verified to have non-empty alt \u003e10 chars; \u003cimg\u003e in decorative containers verified to have empty alt or role='presentation'","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":"FormModel.js"},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Media \u0026 Data","Sub-Group":"Images","Audit Type":"Code Audit","Checklist Item":"Alt text is not a filename or path; not generic (image/photo/icon/picture/graphic/banner/logo without qualifier); between 5-125 characters; does not duplicate adjacent text content; does not begin with 'image of'/'picture of'/'photo of'; alt on linked images describes destination","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Media \u0026 Data","Sub-Group":"Tables","Audit Type":"Code Audit","Checklist Item":"Tables use thead and tbody","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Media \u0026 Data","Sub-Group":"Tables","Audit Type":"Code Audit","Checklist Item":"Table headers use th","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"table without th","Evidence":"travelTemplateDomestic.js, GHAPromoCodeRegistration.js, planTable.js has thead without th, there are some th within tr"},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Media \u0026 Data","Sub-Group":"Lists","Audit Type":"Code Audit","Checklist Item":"Lists use ul or ol correctly","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Technical SEO Implementation (meta/schema/sitemap)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Code Audit","Checklist Item":"Page \u003ctitle\u003e exists; is \u003e10 characters; not a default value (Untitled/Document/Home/Page/Website/Welcome); follows consistent pattern across site (e.g. 'Page - Site' or 'Page | Site' separator detected)","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Code Audit","Checklist Item":"Meta viewport configured correctly","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"IDs","Audit Type":"Code Audit","Checklist Item":"No duplicate IDs","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Validation","Audit Type":"Code Audit","Checklist Item":"No invalid HTML nesting","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Validation","Audit Type":"Code Audit","Checklist Item":"HTML validates without errors","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"ARIA","Audit Type":"Code Audit","Checklist Item":"ARIA roles do not duplicate native semantics","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"ARIA","Audit Type":"Code Audit","Checklist Item":"Avoid misuse of ARIA roles","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"ARIA","Audit Type":"Code Audit","Checklist Item":"ARIA used only when necessary","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Code Audit","Checklist Item":"Meta tags do not block zoom","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Technical SEO Implementation (meta/schema/sitemap)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Links","Audit Type":"Code Audit","Checklist Item":"No broken links (run broken-link-checker or linkinator CLI against local build or source HTML)","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Design Tokens","Audit Type":"Code Audit","Checklist Item":"CSS variables used for all colors","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"Some JS files have hardcoded colors","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Design Tokens","Audit Type":"Code Audit","Checklist Item":"CSS variables used for spacing scale","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"Some files does not use variable for spacing","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Design Tokens","Audit Type":"Code Audit","Checklist Item":"CSS variables used for typography scale","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"hardocded font-family","Evidence":"HistoricalPriceChart.js"},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Design Tokens","Audit Type":"Code Audit","Checklist Item":"No hardcoded hex/rgb color values","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":"Many places, PlanCard.scss"},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Design Tokens","Audit Type":"Code Audit","Checklist Item":"No hardcoded pixel spacing where tokens exist","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Maintainability","Audit Type":"Code Audit","Checklist Item":"Consistent naming conventions","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Maintainability","Audit Type":"Code Audit","Checklist Item":"Class names do not contain hex values or color names as identifiers; no purely positional names (left1/col2); BEM or project naming convention pattern enforced","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Maintainability","Audit Type":"Code Audit","Checklist Item":"CSS selectors for same component co-located in same file; no duplicate selectors scattered across files; related rules grouped by component","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"Layout \u0026 Responsiveness","Sub-Group":"Layout","Audit Type":"Code Audit","Checklist Item":"Layout containers use display:flex or display:grid; no float:left/right for multi-column layouts; no display:table for non-tabular content; absolute positioning in \u003c5% of layout containers","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"Layout \u0026 Responsiveness","Sub-Group":"Responsive","Audit Type":"Code Audit","Checklist Item":"min-width media queries outnumber max-width queries; base styles (outside media queries) target mobile viewport dimensions","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"Couldn\u2019t test","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"Layout \u0026 Responsiveness","Sub-Group":"Responsive","Audit Type":"Code Audit","Checklist Item":"Standard breakpoints only","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"Layout \u0026 Responsiveness","Sub-Group":"Responsive","Audit Type":"Code Audit","Checklist Item":"Responsive images by default","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Layout \u0026 Responsiveness","Sub-Group":"Layering","Audit Type":"Code Audit","Checklist Item":"Avoid z-index escalation","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Performance \u0026 Misc - CSS","Sub-Group":"Performance","Audit Type":"Code Audit","Checklist Item":"Avoid expensive box-shadows","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"No","Comments":"","Evidence":"found in customnavigationmicrosite.scss. Some places rem some places px"},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Performance \u0026 Misc - CSS","Sub-Group":"Performance","Audit Type":"Code Audit","Checklist Item":"Avoid heavy CSS filters","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"No","Comments":"","Evidence":"found in heroBannerCarousel.scss"},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Performance \u0026 Misc - CSS","Sub-Group":"Performance","Audit Type":"Code Audit","Checklist Item":"No infinite CSS animations on non-loading elements; animation duration under 1s; total animation count per page within threshold","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Performance \u0026 Misc - CSS","Sub-Group":"Compatibility","Audit Type":"Code Audit","Checklist Item":"All CSS properties/values supported in target browsers (checked against caniuse compatibility data); no unprefixed experimental features without fallbacks","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Performance \u0026 Misc - CSS","Sub-Group":"Compatibility","Audit Type":"Code Audit","Checklist Item":"Avoid vendor prefixes unless required","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Performance \u0026 Misc - CSS","Sub-Group":"Quality","Audit Type":"Code Audit","Checklist Item":"No duplicated CSS rules","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Performance \u0026 Misc - CSS","Sub-Group":"Quality","Audit Type":"Code Audit","Checklist Item":"No unused CSS selectors","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Performance \u0026 Misc - CSS","Sub-Group":"Quality","Audit Type":"Code Audit","Checklist Item":"Consistent property ordering","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"No","Comments":"","Evidence":"Some files miss the order"},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Code Audit","Checklist Item":"No blocking scripts in head","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Code Audit","Checklist Item":"Use async or defer appropriately","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Code Audit","Checklist Item":"Third-party scripts lazy loaded","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Code Audit","Checklist Item":"No JS files loaded on pages where their exports are unused; code-split bundles match route usage","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Code Audit","Checklist Item":"No marketing tags in head","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"","Comments":"Couldn\u2019t test","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Code Audit","Checklist Item":"User-facing strings in component render/template functions reference i18n keys or constants; hardcoded display strings \u003e3 words flagged","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Code Audit","Checklist Item":"No binaries stored in repository","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Architecture \u0026 Loading","Sub-Group":"Loading","Audit Type":"Code Audit","Checklist Item":"Error messages follow consistent pattern (checked via regex); no raw string throws; error constants or error classes used","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"Couldn\u2019t test","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Code Audit","Checklist Item":"Avoid tight DOM coupling","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"Couldn\u2019t test","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Code Audit","Checklist Item":"Avoid forced synchronous layouts","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Code Audit","Checklist Item":"All setTimeout/setInterval calls have corresponding clear calls; timer count per file within threshold (max 3); no timers \u003c100ms","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Code Audit","Checklist Item":"setInterval for DOM/state checks flagged (suggest MutationObserver/IntersectionObserver/EventListener); polling intervals \u003c1s flagged","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Code Audit","Checklist Item":"Prefer native browser APIs","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript DOM \u0026 Performance Safety","Sub-Group":"DOM","Audit Type":"Code Audit","Checklist Item":"Modern ES6+ syntax used","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript State \u0026 Reliability","Sub-Group":"Async","Audit Type":"Code Audit","Checklist Item":"Avoid memory leaks","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript State \u0026 Reliability","Sub-Group":"Async","Audit Type":"Code Audit","Checklist Item":"Event listeners cleaned up properly","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript State \u0026 Reliability","Sub-Group":"Async","Audit Type":"Code Audit","Checklist Item":"Async logic uses async/await","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript State \u0026 Reliability","Sub-Group":"Async","Audit Type":"Code Audit","Checklist Item":"Promises handled correctly","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript State \u0026 Reliability","Sub-Group":"State","Audit Type":"Code Audit","Checklist Item":"State changes occur through defined setters/reducers/actions; no direct state object property mutations outside state management layer","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript State \u0026 Reliability","Sub-Group":"State","Audit Type":"Code Audit","Checklist Item":"No mutation of shared state","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript State \u0026 Reliability","Sub-Group":"State","Audit Type":"Code Audit","Checklist Item":"No side effects in pure functions","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript State \u0026 Reliability","Sub-Group":"State","Audit Type":"Code Audit","Checklist Item":"Consistent return types","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"No global variables","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"EDS Block \u0026 Fragment Development","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"JS scoped to component or block","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Consistent coding style","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"Project handled by different teams in past","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Avoid deeply nested callbacks","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Call chain depth \u003c=4 levels; wrapper functions that only delegate flagged; files with \u003e80% re-exports flagged","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"","Comments":"Couldn\u2019t test","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"All external inputs are validated, sanitized, and securely handled to prevent errors, misuse, and security vulnerabilities","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"No unreachable code","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"No empty catch blocks","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility - WCAG Core","Sub-Group":"WCAG Core","Audit Type":"Code Audit","Checklist Item":"WCAG 2.1 AA compliance met","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility - WCAG Core","Sub-Group":"WCAG Core","Audit Type":"Code Audit","Checklist Item":"Announce dynamic content changes","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility - Components \u0026 Content","Sub-Group":"Components","Audit Type":"Code Audit","Checklist Item":"Modal/dialog elements have role='dialog' or role='alertdialog' with aria-modal='true' and aria-labelledby/aria-label; keydown handler for Escape key present in source; focusable elements exist inside dialog container","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility - Components \u0026 Content","Sub-Group":"Components","Audit Type":"Code Audit","Checklist Item":"\u003cvideo\u003e elements have \u003ctrack kind='captions'\u003e with valid non-empty src","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility - Components \u0026 Content","Sub-Group":"Components","Audit Type":"Code Audit","Checklist Item":"\u003caudio\u003e elements have adjacent transcript link or aria-describedby pointing to transcript content; transcript container visible (not display:none/visibility:hidden)","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"Keyboard Navigation","Group":"Accessibility - Components \u0026 Content","Sub-Group":"Components","Audit Type":"Code Audit","Checklist Item":"No focus-trap calls outside of modal/dialog components; no keydown handlers that programmatically restrict Tab key to a subset of elements on non-modal pages","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"Keyboard Navigation","Group":"Accessibility - CSS","Sub-Group":"Focus","Audit Type":"Code Audit","Checklist Item":"Visible focus styles present","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility - CSS","Sub-Group":"Visual","Audit Type":"Code Audit","Checklist Item":"All CSS :hover rules have corresponding :focus or :focus-visible rules on the same selectors","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility - CSS","Sub-Group":"Visual","Audit Type":"Code Audit","Checklist Item":"Visually-hidden patterns (.sr-only/.visually-hidden) use approved clip/position technique; no display:none or visibility:hidden on screen-reader-targeted text","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Client-Side Code","Sub-Group":"Scripts","Audit Type":"Code Audit","Checklist Item":"No eval() or Function(string) usage","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Client-Side Code","Sub-Group":"Scripts","Audit Type":"Code Audit","Checklist Item":"No document.write or document.writeln","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Client-Side Code","Sub-Group":"Scripts","Audit Type":"Code Audit","Checklist Item":"External scripts use Subresource Integrity (SRI) where applicable","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Client-Side Code","Sub-Group":"Scripts","Audit Type":"Code Audit","Checklist Item":"No unsanitized user input in innerHTML or dangerous sinks","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Secrets Management","Group":"Security - Data \u0026 Secrets","Sub-Group":"Secrets","Audit Type":"Code Audit","Checklist Item":"No hardcoded API keys or secrets in source","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Secrets Management","Group":"Security - Data \u0026 Secrets","Sub-Group":"Secrets","Audit Type":"Code Audit","Checklist Item":"No credentials or tokens in URLs or query parameters","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Secrets Management","Group":"Security - Data \u0026 Secrets","Sub-Group":"Secrets","Audit Type":"Code Audit","Checklist Item":"No sensitive data in client-side comments or console logs","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Secrets Management","Group":"Security - Data \u0026 Secrets","Sub-Group":"Storage","Audit Type":"Code Audit","Checklist Item":"No insecure storage usage (localStorage/sessionStorage/Cookies or other browser storage for secrets)","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Secrets Management","Group":"Security - Data \u0026 Secrets","Sub-Group":"Storage","Audit Type":"Code Audit","Checklist Item":"No PII stored in cookies or browser storage without encryption or consent","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Dependency / SBOM Review","Group":"Security - Dependencies","Sub-Group":"Dependencies","Audit Type":"Code Audit","Checklist Item":"No known vulnerable dependencies (npm audit / Snyk)","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Security","Category":"Security Standards","Group":"Security - Forms \u0026 Input","Sub-Group":"Input","Audit Type":"Code Audit","Checklist Item":"No sensitive data exposed in client-visible IDs or data attributes","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"Zero lint errors (ESLint/Stylelint)","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"No unused variables","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"Couldn\u2019t test","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"No unused functions","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"No unused imports","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"unused import variables","Evidence":"TieCards.js"},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"No dead code paths","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"No dead code files (unreferenced modules)","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"No commented-out production code","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"No implicit globals","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"Consistent file structure","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Hygiene \u0026 Safety","Sub-Group":"Static Safety","Audit Type":"Code Audit","Checklist Item":"No duplicated constants","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Structure \u0026 Readability","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Variable names \u003e2 characters (excluding loop iterators i/j/k/x/y); no single-letter variables outside loops; no anti-pattern names (temp/tmp/data/val/stuff/thing/foo/bar without qualifier); camelCase or snake_case consistent per file","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Structure \u0026 Readability","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Function names start with verb (get/set/is/has/should/create/update/delete/handle/render/fetch/parse/validate/transform/format/check/find/load/save/remove/add/init/build/compute/on); names \u003e4 characters; no generic names (doStuff/handleIt/process/run without descriptive suffix)","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Structure \u0026 Readability","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Consistent naming conventions","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Structure \u0026 Readability","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"No nested ternary expressions beyond 1 level; no if/else chains \u003e4 branches (suggest switch/object-map); boolean expressions \u003c=3 conditions per statement; complex boolean expressions without intermediate named variable flagged","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Structure \u0026 Readability","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Functions with if-block wrapping \u003e80% of function body flagged for guard-clause inversion; nested if-else \u003e3 levels deep where outermost condition is validation/type-check flagged for early return","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Structure \u0026 Readability","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Average file size under 500 LOC; functions under 40 lines; module boundaries well-defined","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Structure \u0026 Readability","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"Files have single responsibility and clear module boundaries","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Structure \u0026 Readability","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"README present","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Errors \u0026 Reliability","Sub-Group":"Reliability","Audit Type":"Code Audit","Checklist Item":"Consistent error handling strategy","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Errors \u0026 Reliability","Sub-Group":"Reliability","Audit Type":"Code Audit","Checklist Item":"Errors logged meaningfully","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Error Handling \u0026 Observability Hooks","Group":"Code Quality - Errors \u0026 Reliability","Sub-Group":"Reliability","Audit Type":"Code Audit","Checklist Item":"Errors fail gracefully","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Errors \u0026 Reliability","Sub-Group":"Reliability","Audit Type":"Code Audit","Checklist Item":"Avoid magic numbers","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Errors \u0026 Reliability","Sub-Group":"Reliability","Audit Type":"Code Audit","Checklist Item":"Constants centralized","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Errors \u0026 Reliability","Sub-Group":"Reliability","Audit Type":"Code Audit","Checklist Item":"Config-driven behavior","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Errors \u0026 Reliability","Sub-Group":"Reliability","Audit Type":"Code Audit","Checklist Item":"Shared utilities extracted","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Errors \u0026 Reliability","Sub-Group":"Reliability","Audit Type":"Code Audit","Checklist Item":"Duplicate code percentage within standard threshold","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Architecture \u0026 Dependencies","Sub-Group":"Architecture","Audit Type":"Code Audit","Checklist Item":"No hardcoded environment values","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Architecture \u0026 Dependencies","Sub-Group":"Architecture","Audit Type":"Code Audit","Checklist Item":"Avoid circular dependencies","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Architecture \u0026 Dependencies","Sub-Group":"Architecture","Audit Type":"Code Audit","Checklist Item":"No stale TODO/FIXME comments; no comments referencing symbols that do not exist in scope; no commented-out code blocks","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"found in customFormStepperContaoner.js","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"Code Quality - Architecture \u0026 Dependencies","Sub-Group":"Architecture","Audit Type":"Code Audit","Checklist Item":"commented-out code blocks \u003e3 lines flagged; TODO/FIXME without issue-tracker reference flagged;","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Technical SEO Implementation (meta/schema/sitemap)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Code Audit","Checklist Item":"Charset meta tag (\u003cmeta charset=\"UTF-8\"\u003e) declared in \u003chead\u003e before any content-producing elements; charset declaration appears within first 1024 bytes of document","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Technical SEO Implementation (meta/schema/sitemap)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Code Audit","Checklist Item":"Language attribute (lang) on \u003chtml\u003e element is a valid BCP 47 tag matching page content language; lang attribute not empty or set to 'undefined'","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Technical SEO Implementation (meta/schema/sitemap)","Group":"HTML Metadata \u0026 Validation","Sub-Group":"Metadata","Audit Type":"Code Audit","Checklist Item":"Direction attribute (dir) specified on \u003chtml\u003e or relevant container elements for RTL language pages; value is 'ltr' or 'rtl' matching content language direction","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Maintainability","Audit Type":"Code Audit","Checklist Item":"If CSS print stylesheet (@media print) is defined, print styles hide non-essential UI elements (navigation/footer/sidebar/ads)","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"CSS Architecture \u0026 Tokens","Sub-Group":"Design Tokens","Audit Type":"Code Audit","Checklist Item":"Font-family declarations defined at :root or body level using CSS custom properties; component-level stylesheets reference font-family tokens instead of hardcoding font names","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"HTML/CSS/JS Implementation (HTML-first)","Group":"HTML Media \u0026 Data","Sub-Group":"Images","Audit Type":"Code Audit","Checklist Item":"Content \u003cimg\u003e elements have explicit width and height HTML attributes or CSS aspect-ratio set to reserve layout space and prevent CLS","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":"mlceducationtemplate.js img tag doesn\u2019t have width amd height","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"No unused npm/yarn packages in package.json; depcheck or npm-check analysis confirms all listed dependencies are imported in source code","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript State \u0026 Reliability","Sub-Group":"State","Audit Type":"Code Audit","Checklist Item":"No setState/dispatch/state-mutation calls inside for/while/do-while/forEach/map/reduce loops; state updates batched or moved outside iteration blocks","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Development","Category":"Code Quality \u0026 Standards","Group":"JavaScript Code Structure \u0026 Hygiene","Sub-Group":"Structure","Audit Type":"Code Audit","Checklist Item":"No unused component props passed from parent to child; unused prop detection via static analysis or TypeScript strict mode","Importance":"Medium","Mandatory":"No","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Process \u0026 Governance","Category":"SDLC / Ways of Working","Group":"Version Control \u0026 Repository","Sub-Group":"VCS","Audit Type":"Code Audit","Checklist Item":"Git repository initialized with .git directory present; remote origin configured; repository is not in detached HEAD state","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"Pending for Input","Evidence":""},{"Phase":"Process \u0026 Governance","Category":"SDLC / Ways of Working","Group":"Version Control \u0026 Repository","Sub-Group":"VCS","Audit Type":"Code Audit","Checklist Item":".gitignore file present and includes standard exclusions (node_modules; dist/build output; .env files; OS files; IDE config); no build artifacts or dependency folders committed","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Process \u0026 Governance","Category":"SDLC / Ways of Working","Group":"Version Control \u0026 Repository","Sub-Group":"VCS","Audit Type":"Code Audit","Checklist Item":"Package lock file (package-lock.json or yarn.lock) committed to repository; lock file version matches package.json dependencies; no conflicting lock files present","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"","Evidence":""},{"Phase":"Process \u0026 Governance","Category":"Quality Gates \u0026 Acceptance Criteria","Group":"Testing \u0026 Quality Gates","Sub-Group":"Quality","Audit Type":"Code Audit","Checklist Item":"Pre-commit hooks configured (husky; lint-staged; or lefthook); hooks run linting and formatting before each commit; .husky directory or equivalent present","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"Pending for Input","Evidence":""},{"Phase":"Process \u0026 Governance","Category":"SDLC / Ways of Working","Group":"Project Configuration","Sub-Group":"Config","Audit Type":"Code Audit","Checklist Item":"Node.js version specified via engines field in package.json; version is LTS or current stable","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"Pending for Input","Evidence":""},{"Phase":"Process \u0026 Governance","Category":"Compliance \u0026 Audit Trail","Group":"GenAI Tools \u0026 Code Quality","Sub-Group":"Code Hygiene","Audit Type":"Code Audit","Checklist Item":"Hardcoded mock data or example values left in production code (e.g. 'John Doe'; 'test@example.com'; 'Lorem ipsum'; '123 Main St'; placeholder UUIDs); regex pattern scan across source files","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"Couldn\u2019t test","Evidence":""},{"Phase":"Discovery","Category":"Business Objectives \u0026 KPIs","Group":"Business Objectives","Sub-Group":"Objectives","Audit Type":"Manual","Checklist Item":"Define business objectives / success metrics (KPIs) and SEO / organic traffic goals","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Discovery","Category":"Business Objectives \u0026 KPIs","Group":"Business Objectives","Sub-Group":"Objectives","Audit Type":"Manual","Checklist Item":"Document target audience and user personas","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Discovery","Category":"Solution Architecture \u0026 System Context","Group":"CDN \u0026 Repository","Sub-Group":"Infrastructure","Audit Type":"Manual","Checklist Item":"Identify CDN provider (Fastly, Cloudflare, Akamai, CloudFront); confirm GitHub repository setup and caching strategy","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Discovery","Category":"EDS Requirements (Blocks, Routing/Page Model, Authoring Workflow, Content Sources, Query Index)","Group":"EDS Authoring \u0026 Content","Sub-Group":"Content","Audit Type":"Manual","Checklist Item":"Define author roles, content sources (DA/UE), approval workflow, and preview requirements","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Discovery","Category":"EDS Requirements (Blocks, Routing/Page Model, Authoring Workflow, Content Sources, Query Index)","Group":"EDS Block \u0026 Content Structure","Sub-Group":"Blocks","Audit Type":"Manual","Checklist Item":"Identify required and custom blocks; define block performance requirements, variants, and content structure","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"AEM Sites components"},{"Phase":"Discovery","Category":"Integration \u0026 MarTech Requirements","Group":"Integration Requirements","Sub-Group":"Integrations","Audit Type":"Manual","Checklist Item":"Define all integration requirements: analytics tool, API authentication standards, CRM, commerce engine, A/B testing, and MarTech","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Discovery","Category":"Non-Functional Requirements (Performance, Security, Accessibility)","Group":"Non-Functional Requirements","Sub-Group":"NFRs","Audit Type":"Manual","Checklist Item":"Define NFRs: Lighthouse 100 performance target, WCAG conformance level, security / compliance, scalability, availability, and browser / device support","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Discovery","Category":"SEO, Analytics \u0026 Consent Requirements","Group":"Routing \u0026 Localization","Sub-Group":"Routing","Audit Type":"Manual","Checklist Item":"Define URL structure, routing patterns, redirect requirements, sitemap, localization workflow, and canonical URL hierarchy","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Design","Category":"High-Level / Low-Level Design (HLD/LLD)","Group":"High-Level Design (HLD)","Sub-Group":"HLD","Audit Type":"Manual","Checklist Item":"Document HLD: No framework, build-less delivery, no SPA assumptions, navigation and global layout strategy","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Design","Category":"EDS Architecture Design (Blocks/Fragments/SSG)","Group":"Block \u0026 Fragment Design","Sub-Group":"Blocks","Audit Type":"Manual","Checklist Item":"Design block structure, loading strategy (eager vs lazy), decoration patterns, and fragment organization and naming conventions","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"AEM Sites components"},{"Phase":"Design","Category":"Performance-by-Design (CWV, Lighthouse)","Group":"Performance Design","Sub-Group":"Performance","Audit Type":"Manual","Checklist Item":"Define performance goals: Core Web Vitals targets (LCP / CLS / TTFB), critical CSS strategy, image optimization, and above-the-fold priority","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Design","Category":"Reusability \u0026 Component Strategy","Group":"Responsive \u0026 Accessibility Design","Sub-Group":"Responsive","Audit Type":"Manual","Checklist Item":"Define responsive strategy and breakpoints, ARIA usage philosophy, third-party script isolation, analytics excluded from critical rendering, and accessibility considered at architecture level","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Design","Category":"Technical SEO Design (URL, metadata, schema)","Group":"SEO \u0026 Error Strategy","Sub-Group":"SEO","Audit Type":"Manual","Checklist Item":"Design metadata / SEO strategy (OpenGraph, Schema.org), define error page strategy, and align URL structure with SEO","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Setup","Category":"CDN \u0026 Caching Setup","Group":"CDN Setup","Sub-Group":"CDN","Audit Type":"Manual","Checklist Item":"Configure CDN: provider, caching rules, SSL / TLS certificates, push invalidation for instant cache purge, and custom HTTP headers","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Setup","Category":"Environment \u0026 Repo Setup","Group":"Repository \u0026 Content Source","Sub-Group":"Repository","Audit Type":"Manual","Checklist Item":"Set up GitHub repository with EDS boilerplate, configure fstab.yaml content source mapping, branch protection, and repository settings","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"AEM Sites set up"},{"Phase":"Setup","Category":"EDS Config (Sidekick, Content Source, Repo, Config)","Group":"AEM Sidekick \u0026 Content Folder","Sub-Group":"Sidekick","Audit Type":"Manual","Checklist Item":"Install AEM Sidekick for team; create and share content folder with Adobe (helix@adobe.com); configure Sidekick-to-repository connection and folder permissions","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"AEM Sites set up"},{"Phase":"Setup","Category":"CI/CD Pipeline \u0026 PR Process","Group":"CI/CD Pipeline","Sub-Group":"CI/CD","Audit Type":"Manual","Checklist Item":"Set up CI/CD pipeline with automated quality checks (Lighthouse, accessibility), build triggers, deployment automation, and pre-commit hooks (lint + unit tests)","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"Sync checks"},{"Phase":"Setup","Category":"Environment \u0026 Repo Setup","Group":"Environment Setup","Sub-Group":"Environments","Audit Type":"Manual","Checklist Item":"Set up dev / staging / production environments with parity; establish staging and preview environments; document environment configuration and access; verify Design Token Adherence","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Setup","Category":"CI/CD Pipeline \u0026 PR Process","Group":"PR Process \u0026 Standards","Sub-Group":"Process","Audit Type":"Manual","Checklist Item":"Define branching strategy; enforce mandatory PR review on main; author merges own PR after approval; aem.js unchanged; establish code review standards","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Setup","Category":"Translation / i18n Setup","Group":"Library \u0026 Translation Setup","Sub-Group":"Libraries","Audit Type":"Manual","Checklist Item":"Prefer vanilla JS; define and document approved libraries with justification; configure multi-language support, placeholders management, and locale routing if required","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Visual Design","Category":"Design Handoff \u0026 QA","Group":"Design Fidelity","Sub-Group":"Fidelity","Audit Type":"Manual","Checklist Item":"UI layout matches approved design mockups / Figma at all viewports; spacing, padding, alignment, and typography match design specifications within acceptable tolerance","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Visual Design","Category":"Branding \u0026 Design Tokens","Group":"Brand \u0026 Interactive States","Sub-Group":"Brand","Audit Type":"Manual","Checklist Item":"Interactive element states (hover, active, disabled, selected) are visually distinct and consistent; brand colors, imagery, and icon style are applied consistently throughout","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"User Experience","Category":"User Journeys \u0026 Flows","Group":"Navigation \u0026 User Flows","Sub-Group":"Navigation","Audit Type":"Manual","Checklist Item":"Core user flows (signup, login, purchase, search) are intuitive and require minimal steps; multi-step processes show clear progress indication; destructive actions require explicit confirmation","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"User Experience","Category":"Interaction Design (States, Errors)","Group":"Feedback \u0026 States","Sub-Group":"States","Audit Type":"Manual","Checklist Item":"Loading states, empty states, and error recovery paths provide meaningful visual feedback; success and failure messaging is timely and visible without requiring scroll","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"User Experience","Category":"Forms \u0026 Validation UX","Group":"Forms \u0026 Input","Sub-Group":"Forms","Audit Type":"Manual","Checklist Item":"Form validation messaging is clear and specific; field tab order matches visual layout; inline validation timing is appropriate; auto-fill and password manager compatibility verified","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Content Quality","Category":"Legal/Compliance Review","Group":"Copy \u0026 Legal","Sub-Group":"Copy","Audit Type":"Manual","Checklist Item":"Content is free of spelling and grammatical errors; microcopy (button labels, tooltips, placeholders) is clear and consistent in tone; legal text (ToS, privacy policy, disclaimers) is present and linked from all pages","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Content Quality","Category":"Legal/Compliance Review","Group":"Compliance \u0026 Cookie Consent","Sub-Group":"Compliance","Audit Type":"Manual","Checklist Item":"Cookie consent banner meets GDPR / CCPA / ePrivacy requirements; consent choices are respected across sessions; user data handling complies with applicable privacy regulations","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Testing","Category":"Integration \u0026 E2E Testing","Group":"Content \u0026 Publish Workflow","Sub-Group":"Publishing","Audit Type":"Manual","Checklist Item":"Validate content preview shows 100% production fidelity; test one-click publish; validate instant cache purge after publishing; test content updates and republishing","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Testing","Category":"Integration \u0026 E2E Testing","Group":"Functional \u0026 Integration","Sub-Group":"Functional","Audit Type":"Manual","Checklist Item":"Test all custom blocks, interactive features, forms, end-to-end user journeys, error scenarios, and third-party API integrations","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Testing","Category":"Unit Testing","Group":"Unit Testing","Sub-Group":"Unit Tests","Audit Type":"Manual","Checklist Item":"Write and automate unit tests for custom JavaScript functions and blocks in CI/CD; test utility functions; mock external dependencies; verify manual business logic test cases","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":""},{"Phase":"Testing","Category":"SEO / Analytics Validation","Group":"RUM Setup","Sub-Group":"Monitoring","Audit Type":"Manual","Checklist Item":"Set up and configure RUM (Real User Monitoring) tracking and data collection","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"Has Google Analytics"},{"Phase":"Testing","Category":"Cross-browser / Device Testing","Group":"Visual \u0026 Cross-Browser","Sub-Group":"Visual","Audit Type":"Manual","Checklist Item":"Perform visual regression testing across browsers (Chrome, Firefox, Safari, Edge) and devices (mobile, tablet, desktop); validate responsive design at all breakpoints; test dark mode / theme variations","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Security","Category":"API Security","Group":"API \u0026 Input Security","Sub-Group":"API","Audit Type":"Manual","Checklist Item":"Secure all API endpoints: authentication, input sanitization, rate limiting, CORS policies, and API versioning strategy","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Security","Category":"Security Standards","Group":"Access Control","Sub-Group":"Access","Audit Type":"Manual","Checklist Item":"Implement RBAC; verify content folder and GitHub access controls; conduct regular access reviews and audits","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Security","Category":"Security Standards","Group":"Data Protection","Sub-Group":"Data","Audit Type":"Manual","Checklist Item":"Implement data encryption at rest and in transit; implement GDPR compliance; configure privacy settings and cookie consent; document data handling policies","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Security","Category":"Secrets Management","Group":"Secrets \u0026 Vulnerability Management","Sub-Group":"Secrets","Audit Type":"Manual","Checklist Item":"Use environment variables for sensitive config; implement key rotation; use secret management tools; review security audit findings; test for common web vulnerabilities (XSS / CSRF); conduct penetration testing","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Author Validation","Category":"Author Training \u0026 Enablement","Group":"Author Training \u0026 Sidekick","Sub-Group":"Training","Audit Type":"Manual","Checklist Item":"Verify AEM Sidekick installation and functionality; provide author training documentation; conduct hands-on training sessions","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":""},{"Phase":"Author Validation","Category":"Author Workflow Validation","Group":"Author Workflow Validation","Sub-Group":"Workflow","Audit Type":"Manual","Checklist Item":"Validate authors can create content in Word / Google Docs and Excel / Sheets; verify content approval workflow; test content versioning and revision history","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":""},{"Phase":"Author Validation","Category":"Block Usability Review","Group":"Block Usability Review","Sub-Group":"Blocks","Audit Type":"Manual","Checklist Item":"Ensure blocks are intuitive for authors; validate block configuration options are clear; create block usage documentation for authors","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Author Validation","Category":"Document-to-Web Rendering Validation","Group":"Rendering \u0026 Publishing","Sub-Group":"Publishing","Audit Type":"Manual","Checklist Item":"Verify document-to-web rendering (formatting, tables, images); test fragment embedding and update propagation; test one-click publish, cache purge, preview fidelity, and bulk metadata updates","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":""},{"Phase":"Performance","Category":"Caching / CDN Validation","Group":"Caching Strategy","Sub-Group":"Caching","Audit Type":"Manual","Checklist Item":"Leverage CDN caching with instant purge; configure appropriate cache headers; test cache invalidation strategies; implement effective browser caching","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Performance","Category":"Performance Monitoring (RUM/Synthetic)","Group":"RUM \u0026 Monitoring","Sub-Group":"Monitoring","Audit Type":"Manual","Checklist Item":"Monitor RUM data for performance insights; set up performance degradation alerts; track performance trends over time","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"Tracking is done by GA (client)"},{"Phase":"Performance","Category":"Core Web Vitals (CWV) Metrics","Group":"Perceived Performance","Sub-Group":"Perceived","Audit Type":"Manual","Checklist Item":"Above-the-fold content loads within 2.5s on representative network conditions; scroll performance is smooth with no jank; third-party script failures do not block or degrade core page functionality","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"No requirement found"},{"Phase":"Accessibility","Category":"Screen Reader Testing","Group":"Screen Reader \u0026 WCAG","Sub-Group":"WCAG Core","Audit Type":"Manual","Checklist Item":"Test with screen readers (NVDA, JAWS, VoiceOver); verify WCAG 2.1 Level AA compliance; validate color and sensory characteristics are not the sole means of conveying information","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Accessibility","Category":"Keyboard Navigation","Group":"Keyboard Navigation","Sub-Group":"Keyboard","Audit Type":"Manual","Checklist Item":"Test keyboard-only navigation (Tab, Shift+Tab, Enter / Space, Arrow keys); ensure all interactive elements are keyboard accessible with visible focus indicators","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Accessibility","Category":"WCAG 2.1 AA Compliance","Group":"Accessibility Tools \u0026 Media","Sub-Group":"Tools","Audit Type":"Manual","Checklist Item":"Run axe / WAVE tools and address all flagged issues; verify captions / transcripts for video and audio content; validate skip links and provide clear error messages; test at 400% zoom","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"No","Comments":""},{"Phase":"Internationalization","Category":"RTL / BiDi Support","Group":"Localization \u0026 RTL","Sub-Group":"RTL","Audit Type":"Manual","Checklist Item":"RTL layout renders correctly with mirrored icons and directional elements; text expansion (up to 200%) does not break layouts or cause overflow; locale-specific formatting (date, time, currency, numbers) is correct for target markets","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Architecture \u0026 Code Review","Category":"Architecture Review \u0026 ADRs","Group":"Design System \u0026 Tokens","Sub-Group":"Tokens","Audit Type":"Manual","Checklist Item":"Design system tokens in code match latest design specifications (no drift from Figma); component library documentation is complete and includes usage examples for all variants","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Architecture \u0026 Code Review","Category":"Tech Debt \u0026 Documentation","Group":"Build \u0026 Font Strategy","Sub-Group":"Fonts","Audit Type":"Manual","Checklist Item":"Webfont loading strategy reviewed to prevent FOIT / FOUT in production; third-party library choices are justified with no redundant libraries serving the same purpose","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"","Comments":"Need to check"},{"Phase":"Pre-GoLive","Category":"Caching Rules Finalization","Group":"Caching \u0026 DNS Finalization","Sub-Group":"DNS","Audit Type":"Manual","Checklist Item":"Finalize CDN caching configuration, validate cache TTL settings, configure push invalidation; configure DNS records, SSL / TLS certificates, plan DNS cutover, and test DNS propagation","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Pre-GoLive","Category":"Deployment \u0026 Cutover Plan","Group":"Deployment \u0026 Rollback Plan","Sub-Group":"Deployment","Audit Type":"Manual","Checklist Item":"Create deployment runbook; define schedule and maintenance window; assign roles and responsibilities; prepare and test rollback plan; define rollback decision criteria","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":"Write access users can do"},{"Phase":"Pre-GoLive","Category":"DNS \u0026 Domain Validation (Preview/Live)","Group":"Domain Validation","Sub-Group":"Domain","Audit Type":"Manual","Checklist Item":"Validate preview and live domain configuration; verify custom domain mapping; test preview-to-live promotion workflow","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Pre-GoLive","Category":"Rollback Plan \u0026 Dry Run","Group":"Final Testing","Sub-Group":"Testing","Audit Type":"Manual","Checklist Item":"Complete E2E testing, smoke testing, and load testing in production-like environment; validate all integrations in production","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Pre-GoLive","Category":"SEO Launch Checklist (robots/sitemap/canonicals)","Group":"SEO \u0026 Go-Live Readiness","Sub-Group":"SEO","Audit Type":"Manual","Checklist Item":"Validate all URL redirects (301/302) and test redirect chains; submit sitemap; configure robots.txt; verify metadata; set up Google Search Console; enable RUM; finalize technical documentation and author guidelines","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Post-GoLive","Category":"Error Tracking \u0026 Logging","Group":"Logging \u0026 Alerts","Sub-Group":"Alerts","Audit Type":"Manual","Checklist Item":"Configure centralized logging; set up error rate, uptime, performance threshold, and security event alerts","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Post-GoLive","Category":"Monitoring/Alerts \u0026 Incident Response","Group":"Monitoring Setup","Sub-Group":"Monitoring","Audit Type":"Manual","Checklist Item":"Monitor Core Web Vitals, RUM metrics, CDN performance and cache hit rates, traffic patterns, and peak loads","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":""},{"Phase":"Post-GoLive","Category":"Author Support Process","Group":"Author Support","Sub-Group":"Support","Audit Type":"Manual","Checklist Item":"Provide ongoing author support; establish helpdesk channel; create FAQ and troubleshooting guides; gather author feedback","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":""},{"Phase":"Post-GoLive","Category":"Hypercare \u0026 Production Support","Group":"Production Support","Sub-Group":"Production","Audit Type":"Manual","Checklist Item":"Establish incident response procedures; define SLA for issue resolution; create support documentation and runbooks; set up support ticketing system","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":""},{"Phase":"Post-GoLive","Category":"SEO Monitoring \u0026 Index Health","Group":"SEO \u0026 Analytics","Sub-Group":"Analytics","Audit Type":"Manual","Checklist Item":"Monitor search engine indexing status; track business KPIs and organic traffic; review site analytics and user behavior","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":""},{"Phase":"Post-GoLive","Category":"Backlog Triage \u0026 Continuous Improvement","Group":"Continuous Improvement","Sub-Group":"Improvement","Audit Type":"Manual","Checklist Item":"Conduct regular performance audits; review Adobe automated performance PRs; keep dependencies updated; implement improvement suggestions based on user feedback","Importance":"Medium","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":""},{"Phase":"Process \u0026 Governance","Category":"SDLC / Ways of Working","Group":"Project Management","Sub-Group":"Project","Audit Type":"Manual","Checklist Item":"Project management tool actively used (Jira / Azure DevOps / Linear); all work tracked with tickets, acceptance criteria, and Definition of Done; bug tickets include reproduction steps and severity","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Process \u0026 Governance","Category":"Quality Gates \u0026 Acceptance Criteria","Group":"Code Review Process","Sub-Group":"Code Review","Audit Type":"Manual","Checklist Item":"Code review process defined with SLA (e.g. 24h turnaround); reviewers check functionality, readability, security, performance, and accessibility; feedback is constructive and references standards","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Process \u0026 Governance","Category":"Quality Gates \u0026 Acceptance Criteria","Group":"QA \u0026 Release","Sub-Group":"QA","Audit Type":"Manual","Checklist Item":"QA environment mirrors production; regression tests executed before each release; cross-browser / device test matrix defined; UAT / stakeholder sign-off required before production deployment","Importance":"High","Mandatory":"Yes","Implemented? (Yes / No)":"Yes","Comments":""},{"Phase":"Process \u0026 Governance","Category":"Compliance \u0026 Audit Trail","Group":"GenAI Governance","Sub-Group":"GenAI","Audit Type":"Manual","Checklist Item":"GenAI usage policy documented and communicated to all team members; approved tools list maintained; proprietary code and customer data not submitted to public AI services; enterprise licensing verified","Importance":"Critical","Mandatory":"Yes","Implemented? (Yes / No)":"NA","Comments":"NA"}]}</script>
+  <script>
+    const fields = {
+      auditType: document.querySelector('#auditType'),
+      empty: document.querySelector('#empty'),
+      failedOnly: document.querySelector('#failedOnly'),
+      importance: document.querySelector('#importance'),
+      loadError: document.querySelector('#loadError'),
+      mandatory: document.querySelector('#mandatory'),
+      metadata: document.querySelector('#metadata'),
+      phaseGrid: document.querySelector('#phaseGrid'),
+      reset: document.querySelector('#reset'),
+      rows: document.querySelector('#rows'),
+      search: document.querySelector('#search'),
+      status: document.querySelector('#status'),
+      subtitle: document.querySelector('#subtitle'),
+      summary: document.querySelector('#summary'),
+      visibleCount: document.querySelector('#visibleCount'),
+    };
+
+    let auditRows = [];
+    let metrics = {};
+
+    function normalizeStatus(value) {
+      if (value === 'Yes') return 'pass';
+      if (value === 'No') return 'fail';
+      if (value === 'NA') return 'na';
+      if (!value) return 'unassessed';
+      throw new Error(`Unsupported checklist status: ${value}`);
+    }
+
+    function metric(key, fallback = '') {
+      return metrics[key] ?? fallback;
+    }
+
+    function createStat(label, value, detail, modifier = '') {
+      const element = document.createElement('article');
+      element.className = `stat ${modifier}`.trim();
+      const title = document.createElement('span');
+      const number = document.createElement('strong');
+      const description = document.createElement('small');
+      title.textContent = label;
+      number.textContent = value;
+      description.textContent = detail;
+      element.append(title, number, description);
+      return element;
+    }
+
+    function renderSummary() {
+      const total = Number(metric('summary.overall.total', auditRows.length));
+      const passed = Number(metric('summary.overall.passed', 0));
+      const failed = Number(metric('summary.overall.failed', 0));
+      const notApplicable = auditRows.filter((row) => normalizeStatus(row['Implemented? (Yes / No)']) === 'na').length;
+      const unassessed = auditRows.filter((row) => normalizeStatus(row['Implemented? (Yes / No)']) === 'unassessed').length;
+      const score = metric('scores.overall', '0');
+
+      fields.summary.replaceChildren(
+        createStat('MCP Weighted Score', `${score}%`, `${passed} passed of ${passed + failed} assessed checks`),
+        createStat('Failed Items', failed, `${metric('summary.overall.mandatoryFailed', 0)} mandatory failures`),
+        createStat('Critical Failures', metric('summary.overall.criticalFailed', 0), `${metric('summary.overall.highFailed', 0)} high severity failures`),
+        createStat('Not Applicable', notApplicable, `${total} total checklist items`),
+        createStat('Unassessed', unassessed, 'Blank answers; excluded from scoring'),
+      );
+    }
+
+    function renderMetadata() {
+      const items = [
+        ['Project', metric('metadata.projectName')],
+        ['Application URL', metric('metadata.appUrl')],
+        ['Repository', metric('metadata.repoUrl')],
+        ['Report Generated', metric('metadata.auditDate')],
+        ['Auditor', metric('metadata.auditorName')],
+        ['Version', metric('metadata.auditVersion')],
+        ['Project Type', metric('metadata.projectType')],
+        ['Current Phase', metric('metadata.currentPhase')],
+      ];
+
+      fields.metadata.replaceChildren(...items.map(([term, description]) => {
+        const item = document.createElement('div');
+        const title = document.createElement('dt');
+        const value = document.createElement('dd');
+
+        title.textContent = term;
+        value.textContent = description || 'Not set';
+        item.append(title, value);
+        return item;
+      }));
+
+      fields.subtitle.textContent = `${metric('metadata.projectName', 'Project')} audit, ${metric('metadata.auditDate', 'date not set')}`;
+    }
+
+    function renderOptions(select, values) {
+      const currentValue = select.value;
+      const options = Array.from(values)
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b))
+        .map((value) => {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = value;
+          return option;
+        });
+
+      select.append(...options);
+      select.value = currentValue;
+    }
+
+    function renderFilters() {
+      renderOptions(fields.auditType, new Set(auditRows.map((row) => row['Audit Type'])));
+      renderOptions(fields.importance, new Set(auditRows.map((row) => row.Importance)));
+    }
+
+    function getGroupedByPhase() {
+      return auditRows.reduce((groups, row) => {
+        const phase = row.Phase || 'Unassigned';
+        const status = normalizeStatus(row['Implemented? (Yes / No)']);
+
+        if (!groups[phase]) groups[phase] = { fail: 0, na: 0, pass: 0, unassessed: 0, total: 0 };
+        groups[phase][status] += 1;
+        groups[phase].total += 1;
+
+        return groups;
+      }, Object.create(null));
+    }
+
+    function renderPhaseGrid() {
+      const groups = getGroupedByPhase();
+      const phases = Object.keys(groups).sort((a, b) => a.localeCompare(b));
+
+      fields.phaseGrid.replaceChildren(...phases.map((phase) => {
+        const group = groups[phase];
+        const card = document.createElement('article');
+        const heading = document.createElement('h3');
+        const bar = document.createElement('div');
+        const counts = document.createElement('div');
+        card.className = 'phase';
+        heading.textContent = phase;
+        bar.className = 'bar';
+        bar.setAttribute('aria-hidden', 'true');
+        counts.className = 'phase-counts';
+        [['pass', 'pass'], ['fail', 'fail'], ['na', 'N/A'], ['unassessed', 'unassessed']].forEach(([status, label]) => {
+          bar.style.setProperty(`--${status}-size`, `${group[status]}fr`);
+          bar.append(document.createElement('span'));
+          const count = document.createElement('span');
+          const dot = document.createElement('i');
+          dot.className = `dot ${status}`;
+          count.append(dot, `${group[status]} ${label}`);
+          counts.append(count);
+        });
+        card.append(heading, bar, counts);
+        return card;
+      }));
+    }
+
+    function getFilteredRows() {
+      const query = fields.search.value.trim().toLowerCase();
+      const auditType = fields.auditType.value;
+      const status = fields.status.value;
+      const importance = fields.importance.value;
+      const mandatory = fields.mandatory.value;
+
+      return auditRows.filter((row) => {
+        const haystack = [
+          row.Phase,
+          row.Category,
+          row.Group,
+          row['Sub-Group'],
+          row['Audit Type'],
+          row['Checklist Item'],
+          row.Importance,
+          row.Mandatory,
+          row.Comments,
+          row.Evidence,
+        ].join(' ').toLowerCase();
+
+        const matchesStatus = !status
+          || (status === 'Unassessed' ? normalizeStatus(row['Implemented? (Yes / No)']) === 'unassessed' : row['Implemented? (Yes / No)'] === status);
+
+        return (!query || haystack.includes(query))
+          && (!auditType || row['Audit Type'] === auditType)
+          && matchesStatus
+          && (!importance || row.Importance === importance)
+          && (!mandatory || row.Mandatory === mandatory);
+      });
+    }
+
+    function pill(text, type) {
+      const element = document.createElement('span');
+      element.className = `pill ${type}`;
+      element.textContent = text || 'Not set';
+      return element;
+    }
+
+    function appendCell(row, text, className = '') {
+      const cell = document.createElement('td');
+
+      if (className) cell.className = className;
+      cell.textContent = text || '';
+      row.append(cell);
+      return cell;
+    }
+
+    function renderRows() {
+      const rows = getFilteredRows();
+      const fragment = document.createDocumentFragment();
+
+      rows.forEach((row) => {
+        const status = normalizeStatus(row['Implemented? (Yes / No)']);
+        const importance = (row.Importance || 'low').toLowerCase();
+        const tr = document.createElement('tr');
+
+        appendCell(tr, row.Phase);
+        appendCell(tr, row['Audit Type']);
+
+        const importanceCell = appendCell(tr);
+        importanceCell.append(pill(row.Importance, importance));
+
+        appendCell(tr, row.Mandatory);
+
+        const statusCell = appendCell(tr);
+        const labels = { pass: 'Passed', fail: 'Failed', na: 'N/A', unassessed: 'Unassessed' };
+        statusCell.append(pill(labels[status], status));
+
+        appendCell(tr, row['Checklist Item'], 'item');
+        appendCell(tr, row.Comments, 'comment');
+
+        const evidenceCell = appendCell(tr, '', 'comment');
+        if (row.Evidence) {
+          if (/^https?:\/\//.test(row.Evidence)) {
+            const link = document.createElement('a');
+
+            link.href = row.Evidence;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = row.Evidence;
+            evidenceCell.append(link);
+          } else {
+            evidenceCell.textContent = row.Evidence;
+          }
+        }
+
+        fragment.append(tr);
+      });
+
+      fields.rows.replaceChildren(fragment);
+      fields.empty.hidden = rows.length > 0;
+      fields.visibleCount.textContent = `${rows.length} of ${auditRows.length} shown`;
+    }
+
+    function render() {
+      renderSummary();
+      renderMetadata();
+      renderFilters();
+      renderPhaseGrid();
+      renderRows();
+    }
+
+    function loadDashboard() {
+      const data = JSON.parse(document.querySelector('#auditData').textContent);
+      if (!Array.isArray(data.rows) || !data.metrics) {
+        throw new Error('The embedded audit data is missing or invalid.');
+      }
+      metrics = data.metrics;
+      auditRows = data.rows;
+      auditRows.forEach((row) => normalizeStatus(row['Implemented? (Yes / No)']));
+      if (auditRows.length !== Number(metrics['summary.overall.total'])) {
+        throw new Error('Checklist count does not match the saved metrics.');
+      }
+      render();
+    }
+
+    [
+      fields.auditType,
+      fields.importance,
+      fields.mandatory,
+      fields.search,
+      fields.status,
+    ].forEach((field) => field.addEventListener('input', renderRows));
+
+    fields.failedOnly.addEventListener('click', () => {
+      fields.status.value = 'No';
+      renderRows();
+    });
+
+    fields.reset.addEventListener('click', () => {
+      fields.auditType.value = '';
+      fields.importance.value = '';
+      fields.mandatory.value = '';
+      fields.search.value = '';
+      fields.status.value = '';
+      renderRows();
+    });
+
+    try {
+      loadDashboard();
+    } catch (error) {
+      console.error(error);
+      fields.subtitle.textContent = 'Audit data could not be loaded.';
+      fields.loadError.textContent = error.message;
+      fields.loadError.hidden = false;
+    }
+  </script>
+</body>
+</html>
